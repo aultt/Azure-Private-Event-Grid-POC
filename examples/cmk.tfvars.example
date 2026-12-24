@@ -1,0 +1,4 @@
+hub_resource_group_name = "rg-hub"
+hub_vnet_name           = "vnet-hub"
+
+enable_cmk = true # needs Microsoft.EventGrid/CustomerManagedKeyFeature

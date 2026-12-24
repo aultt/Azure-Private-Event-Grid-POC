@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (ignored by Git) and adjust.
+
+# Required: your existing hub.
+hub_resource_group_name = "rg-hub"
+hub_vnet_name           = "vnet-hub"
+
+# subscription_id             = "00000000-0000-0000-0000-000000000000" # or set ARM_SUBSCRIPTION_ID
+# hub_privatelink_subnet_name = "snet-privatelink"
+# create_eventgrid_dns_zone   = true # false if the hub already has privatelink.eventgrid.azure.net
+# keyvault_private_ip         = null
+# location                    = "eastus2"
+# name_prefix                 = "egcmk"
+
+# Turn on once the subscription feature is Registered (see DEPLOYMENT.md).
+# enable_cmk = false
+
+# enable_access_keys = false # true also allows access keys and SAS tokens

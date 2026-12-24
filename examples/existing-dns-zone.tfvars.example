@@ -1,0 +1,5 @@
+hub_resource_group_name = "rg-hub"
+hub_vnet_name           = "vnet-hub"
+
+# The zone must be in hub_resource_group_name and linked to the hub VNet.
+create_eventgrid_dns_zone = false

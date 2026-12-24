@@ -1,0 +1,36 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#e3f2fd', 'primaryTextColor': '#000', 'primaryBorderColor': '#1565c0', 'lineColor': '#37474f', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 340, 'rankSpacing': 50, 'nodeSpacing': 35, 'curve': 'basis'}}}%%
+graph TB
+    CLIENT["Publishers and the machine running OpenTofu<br/>in the hub, or on premises over VPN / ExpressRoute"]
+
+    subgraph HUB["Existing hub (you provide)"]
+        HVNET["Hub VNet<br/>DNS resolver for on-premises clients"]
+        KVDNS["Private DNS zone<br/>privatelink.vaultcore.azure.net"]
+        subgraph SNET["snet-privatelink"]
+            KVPE["Private endpoint: Key Vault"]
+            EGPE["Private endpoint: topic"]
+        end
+    end
+
+    subgraph POC["Created by this repository (with both endpoints)"]
+        KV["Key Vault<br/>no public access, purge protection<br/>RSA 2048 key"]
+        UAMI["User-assigned identity<br/>get, wrap and unwrap key"]
+        TOPIC["Event Grid custom topic<br/>no public access, Entra ID only"]
+        EGDNS["Private DNS zone<br/>privatelink.eventgrid.azure.net"]
+    end
+
+    CLIENT --> HVNET
+    HVNET --> KVPE
+    HVNET --> EGPE
+    KVDNS -.->|"resolves"| KVPE
+    EGDNS -.->|"resolves"| EGPE
+    KVPE -->|"creates the key"| KV
+    EGPE -->|"publishes events"| TOPIC
+    TOPIC --- UAMI
+    UAMI -.->|"encryption key<br/>(enable_cmk = true)"| KV
+
+    style CLIENT fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000
+    style HUB fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#000
+    style SNET fill:#ede7f6,stroke:#4527a0,stroke-width:1px,color:#000
+    style POC fill:#f5f9ff,stroke:#1565c0,stroke-width:2px,color:#000
+    style KV fill:#ffcdd2,stroke:#c62828,stroke-width:2px,color:#000
+    style TOPIC fill:#e1f5fe,stroke:#0277bd,stroke-width:2px,color:#000
