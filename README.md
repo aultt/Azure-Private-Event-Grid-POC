@@ -21,6 +21,44 @@ The image is rendered from [architecture.mmd](architecture.mmd):
 npx --yes --package @mermaid-js/mermaid-cli mmdc -i architecture.mmd -o architecture.png -b white -s 2
 ```
 
+## How it works, and where it stops
+
+1. OpenTofu creates the encryption key through the Key Vault's private endpoint, so the
+   machine running it needs private access.
+2. A publisher in the hub network, or connected to it, resolves the topic's name to a
+   private address and sends events with an Entra ID token.
+3. With `enable_cmk = true`, the topic uses its own identity to reach the key.
+
+| Do not assume | Because |
+|---------------|---------|
+| Events stay private end to end | The private endpoint covers publishing. Event Grid [cannot push events](https://learn.microsoft.com/azure/event-grid/consume-private-endpoints) to a handler over a private endpoint |
+| The topic uses your key after the first apply | `enable_cmk` is off by default. The key exists, but Microsoft-managed keys encrypt the topic |
+| Reaching the private endpoint is enough to publish | The publisher also needs the EventGrid Data Sender role, which this stack does not assign |
+
+## What has been tested
+
+| Check | Result |
+|-------|--------|
+| Create the key from on premises through the private endpoint | Worked live, July 2026, earlier version |
+| Private topic with Microsoft-managed keys | Deployed live, same version |
+| Tear down | Completed live, a week later |
+| Encrypt the topic with your key | **Never tested on Azure** |
+| Publish with an Entra ID token | Not tested |
+| This public copy | Offline validation and mocked tests only |
+
+Details: [what has been tested](DEPLOYMENT.md#what-has-been-tested).
+
+## Before you start
+
+- OpenTofu or Terraform 1.9+ and the Azure CLI.
+- An existing hub VNet in the same subscription, with a private endpoint subnet and a
+  `privatelink.vaultcore.azure.net` DNS zone.
+- A machine that reaches **and resolves** the hub's private endpoints.
+- For your own key: the `CustomerManagedKeyFeature` registration. Request it early, it can
+  stay pending for a long time.
+
+Full list: [prerequisites](DEPLOYMENT.md#prerequisites).
+
 ## Layout
 
 | Path | Purpose |
@@ -84,6 +122,18 @@ name reserved, for 7 days.
   for other vaults.
 - **Entra ID only.** Topic access keys and SAS tokens are off unless you set
   `enable_access_keys = true`.
+
+## Lessons learned
+
+The ones most likely to cost you time. Symptoms and fixes are in
+[DEPLOYMENT.md](DEPLOYMENT.md#lessons-learned).
+
+- **The stable API rejects the key.** `2025-02-15` returns a 409 at run time, so this stack
+  uses `2025-07-15-preview`.
+- **`403 ForbiddenByConnection` is usually DNS.** The vault's name resolved to its public
+  address, or the private one could not be reached.
+- **A key can exist but be missing from state.** If reading it back fails while DNS
+  settles, import it instead of creating it again.
 
 ## Not covered
 
